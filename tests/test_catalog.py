@@ -352,6 +352,27 @@ def test_a_plural_after_another_argument_takes_its_position(catalog_only):
     assert other == "%arg of %lld files"
 
 
+def test_a_plural_named_as_a_string_is_refused_and_the_catalog_kept(catalog_only):
+    yaml_path = catalog_only.parent / "translations.yaml"
+    write_catalog(catalog_only, {"points": {"localizations": {"en": unit("Points")}}})
+    before = catalog(catalog_only)
+    yaml_path.write_text(
+        yaml.dump(
+            {
+                "Localizable": {"points": {"en": "Points"}},
+                "Plurals": {
+                    "points": {"en": {"one": "%lld point", "other": "%lld points"}}
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="points in both Localizable and Plurals"):
+        I18nSync(resources_path=catalog_only, yaml_path=yaml_path).apply()
+    assert catalog(catalog_only) == before
+
+
 def test_an_escaped_percent_is_neither_an_argument_nor_the_count(catalog_only):
     yaml_path = catalog_only.parent / "translations.yaml"
     write_catalog(catalog_only, {})

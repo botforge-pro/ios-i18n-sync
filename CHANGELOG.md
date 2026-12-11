@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.2] - 2026-12-11
+
+### Fixed
+- `apply` and `apply-android` refuse a key that is both a string in `Localizable` and a plural in `Plurals`, naming it, and write nothing. One String Catalog table holds both, so the plural used to replace the string without a word, and the screen that showed the string showed the plural's text.
+
 ## [0.14.1] - 2026-11-19
 
 ### Fixed

@@ -648,6 +648,17 @@ class I18nSync:
         self.plurals = data.pop("Plurals", {})
 
         self.translations = TranslationsData.from_yaml_dict(data)
+        self._refuse_plurals_named_as_strings()
+
+    def _refuse_plurals_named_as_strings(self) -> None:
+        section = self.translations.sections.get(CATALOG_SECTION)
+        clashing = sorted(set(self.plurals) & set(section.keys if section else {}))
+        if clashing:
+            raise ValueError(
+                f"{', '.join(clashing)} in both {CATALOG_SECTION} and Plurals of "
+                f"{self.yaml_path}: one table holds both, so the plural would replace "
+                f"the string; rename one of them"
+            )
 
     def _report_statistics(self) -> None:
         """Report extraction statistics and missing keys."""
