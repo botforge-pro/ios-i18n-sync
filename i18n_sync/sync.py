@@ -24,6 +24,8 @@ LEADING_COMMENTS = re.compile(r"(?:\s*(?:/\*.*?\*/|//[^\n]*))*", re.DOTALL)
 # other qualifiers only the UI mode `car` has that shape: the rest are longer or
 # carry digits (https://developer.android.com/guide/topics/resources/providing-resources#AlternativeResources).
 NOT_A_LOCALE = {"car"}
+IOS_ONLY_SECTIONS = {"InfoPlist", "AppShortcuts"}
+IOS_ONLY_PREFIX = "ios_"
 LOCALE_QUALIFIER = re.compile(
     r"[a-z]{2,3}(?:-r[A-Z]{2})?|b\+[a-z]{2,3}(?:\+[A-Za-z0-9]+)*"
 )
@@ -718,10 +720,14 @@ class I18nSync:
         # Get all languages from both strings and plurals
         languages = set()
         for section_name, section in self.translations.sections.items():
-            if section_name != "AppShortcuts":
-                languages.update(section.get_languages())
-        for lang_data in self.plurals.values():
-            languages.update(lang for lang in lang_data if lang != "_format_key")
+            if section_name in IOS_ONLY_SECTIONS:
+                continue
+            for key, trans_key in section.keys.items():
+                if not key.startswith(IOS_ONLY_PREFIX):
+                    languages.update(trans_key.translations)
+        for plural_key, lang_data in self.plurals.items():
+            if not plural_key.startswith(IOS_ONLY_PREFIX):
+                languages.update(lang for lang in lang_data if lang != "_format_key")
 
         for lang in languages:
             self._write_android_strings(res_path, lang, default_lang)
@@ -781,9 +787,11 @@ class I18nSync:
         # Collect all keys from all sections for this language
         all_keys = {}
         for section_name, section in self.translations.sections.items():
-            if section_name == "AppShortcuts":
+            if section_name in IOS_ONLY_SECTIONS:
                 continue
             for key, trans_key in section.keys.items():
+                if key.startswith(IOS_ONLY_PREFIX):
+                    continue
                 value = trans_key.get_translation(lang)
                 if value is not None:
                     all_keys[key] = value
@@ -796,6 +804,8 @@ class I18nSync:
 
         # Write plurals for this language
         for plural_key in sorted(self.plurals.keys()):
+            if plural_key.startswith(IOS_ONLY_PREFIX):
+                continue
             lang_data = self.plurals[plural_key]
             if lang in lang_data:
                 forms = lang_data[lang]

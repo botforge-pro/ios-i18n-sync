@@ -613,6 +613,96 @@ class TestApplyAndroid:
         assert '<string name="save">Save</string>' in content
         assert "applicationName" not in content
 
+    def test_apply_android_ignores_info_plist(self, temp_dir):
+        yaml_path = temp_dir / "translations.yaml"
+        yaml_path.write_text(
+            yaml.dump(
+                {
+                    "Localizable": {"save": {"en": "Save"}},
+                    "InfoPlist": {
+                        "NSCameraUsageDescription": {"en": "Take photos of spots"},
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        res_path = temp_dir / "res"
+        I18nSync(yaml_path=yaml_path).apply_android(res_path=res_path)
+
+        content = (res_path / "values" / "strings.xml").read_text(encoding="utf-8")
+        assert '<string name="save">Save</string>' in content
+        assert "NSCameraUsageDescription" not in content
+
+    def test_apply_android_ignores_ios_only_keys(self, temp_dir):
+        yaml_path = temp_dir / "translations.yaml"
+        yaml_path.write_text(
+            yaml.dump(
+                {
+                    "Localizable": {
+                        "save": {"en": "Save"},
+                        "ios_signInWithApple": {
+                            "en": "Sign in with Apple",
+                            "ru": "Войти через Apple",
+                        },
+                    },
+                    "Plurals": {
+                        "ios_photoCount": {
+                            "en": {"one": "%lld photo", "other": "%lld photos"}
+                        },
+                    },
+                },
+                allow_unicode=True,
+            ),
+            encoding="utf-8",
+        )
+
+        res_path = temp_dir / "res"
+        I18nSync(yaml_path=yaml_path).apply_android(res_path=res_path)
+
+        content = (res_path / "values" / "strings.xml").read_text(encoding="utf-8")
+        assert '<string name="save">Save</string>' in content
+        assert "ios_" not in content
+        assert not (res_path / "values-ru").exists()
+
+    def test_apply_android_removes_a_locale_only_ios_keys_have(self, temp_dir):
+        yaml_path = temp_dir / "translations.yaml"
+        yaml_path.write_text(
+            yaml.dump(
+                {
+                    "Localizable": {
+                        "save": {"en": "Save"},
+                        "iosVersion": {"en": "iOS version"},
+                        "ios_signInWithApple": {
+                            "en": "Sign in with Apple",
+                            "ru": "Войти через Apple",
+                        },
+                    },
+                    "InfoPlist": {
+                        "NSCameraUsageDescription": {"en": "Camera", "fr": "Caméra"}
+                    },
+                },
+                allow_unicode=True,
+            ),
+            encoding="utf-8",
+        )
+        res_path = temp_dir / "res"
+        for folder in ("values-ru", "values-fr"):
+            (res_path / folder).mkdir(parents=True)
+            (res_path / folder / "strings.xml").write_text(
+                "<resources/>\n", encoding="utf-8"
+            )
+
+        I18nSync(yaml_path=yaml_path).apply_android(res_path=res_path)
+
+        assert not (res_path / "values-ru").exists()
+        assert not (res_path / "values-fr").exists()
+        locales = (res_path / "xml" / "locales_config.xml").read_text(encoding="utf-8")
+        assert 'android:name="ru"' not in locales
+        assert 'android:name="fr"' not in locales
+        content = (res_path / "values" / "strings.xml").read_text(encoding="utf-8")
+        assert '<string name="iosVersion">iOS version</string>' in content
+
     def test_apply_android_ignores_app_shortcuts_only_locale(self, temp_dir):
         yaml_path = temp_dir / "translations.yaml"
         yaml_path.write_text(

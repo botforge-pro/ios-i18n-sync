@@ -70,6 +70,8 @@ res/
 
 Language codes are automatically converted from iOS to Android format (e.g., `zh-Hans` → `zh-rCN`, `pt-BR` → `pt-rBR`).
 
+Android gets only the strings an Android app can use. The `InfoPlist` and `AppShortcuts` sections stay out: they are Info.plist and App Shortcuts text. So does a string or plural whose key starts with `ios_`: name a key that way when only the iOS app shows it, and the Android resources no longer carry it.
+
 ### Plurals
 
 iOS `.stringsdict` files are automatically parsed and converted to Android `<plurals>`:

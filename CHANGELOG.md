@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.0] - 2026-12-23
+
+### Changed
+- `apply-android` leaves out the `InfoPlist` section, as it already left out `AppShortcuts`: an Android app has no use for Info.plist usage descriptions, and they used to reach `strings.xml` and show up as unused resources in Android lint.
+- `apply-android` leaves out every string and plural whose key starts with `ios_`. Name a key that way when only the iOS app shows it. A language that only such keys have gets no `values-<locale>` folder.
+
 ## [0.14.2] - 2026-12-11
 
 ### Fixed

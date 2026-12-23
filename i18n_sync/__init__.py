@@ -1,6 +1,6 @@
 """iOS i18n sync tool for managing .strings files through YAML."""
 
-__version__ = "0.14.2"
+__version__ = "0.15.0"
 
 from .sync import I18nSync
 
