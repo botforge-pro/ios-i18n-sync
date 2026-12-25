@@ -97,9 +97,9 @@ def test_apply_cli_round_trip_summary_matches_written_resources(tmp_path, backen
     else:
         assert "omitted" not in applied.output
     if backend != "catalog":
-        assert '"missing" = "";' in (
+        assert '"missing"' not in (
             resources / "fr.lproj" / f"{section}.strings"
         ).read_text(encoding="utf-8")
-        assert "1 missing translation(s) written as empty strings" in applied.output
+        assert "1 missing .strings translation(s) left out" in applied.output
     else:
-        assert "written as empty strings" not in applied.output
+        assert "left out" not in applied.output

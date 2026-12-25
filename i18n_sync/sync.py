@@ -270,7 +270,7 @@ class I18nSync:
                 "falling back to the source language"
             )
         if missing_strings:
-            print(f"{missing_strings} missing translation(s) written as empty strings")
+            print(f"{missing_strings} missing .strings translation(s) left out")
 
     def _yaml_languages(self) -> set[str]:
         languages = self.translations.get_all_languages()
@@ -529,13 +529,11 @@ class I18nSync:
             escaped_key = self._escape_strings_value(key)
             # An empty value is NOT a translation. iOS treats `"key" = "";` as a
             # valid string and does not fall back to Base, so the label renders
-            # blank. Absent and empty therefore have to be reported the same way.
+            # blank. Absent and empty are therefore both left out and reported.
             if value is not None and value.strip():
                 escaped_value = self._escape_strings_value(value)
                 lines.append(f'"{escaped_key}" = "{escaped_value}";')
             else:
-                # Add empty value for missing translation
-                lines.append(f'"{escaped_key}" = "";')
                 missing += 1
                 print(f"Warning: Missing '{section.name}.{key}' for language '{lang}'")
 

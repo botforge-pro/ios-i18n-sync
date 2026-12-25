@@ -431,12 +431,11 @@ class TestApply:
         sync = I18nSync(resources_path=resources, yaml_path=yaml_path)
         sync.apply()
 
-        # German file should have empty value for missing key
         de_file = resources / "de.lproj" / "Localizable.strings"
         assert de_file.exists()
         content = de_file.read_text(encoding="utf-8")
         assert '"cancel" = "Abbrechen";' in content
-        assert '"save" = "";' in content  # Missing translation gets empty value
+        assert "save" not in content
 
     def test_apply_no_yaml(self, temp_dir):
         """Test apply fails gracefully when YAML doesn't exist."""
@@ -1734,6 +1733,27 @@ class TestEmptyTranslationIsMissing:
         assert "Localizable.bye" in out
         assert "hr" in out
 
+    def test_a_key_one_language_lacks_survives_extract_and_apply_untouched(
+        self, temp_dir
+    ):
+        resources = temp_dir / "Resources"
+        files = {
+            "en": '"NAME" = "UUID";\n"SPOKEN" = "U U I D";\n',
+            "de": '"NAME" = "UUID";\n',
+        }
+        for lang, text in files.items():
+            folder = resources / f"{lang}.lproj"
+            folder.mkdir(parents=True)
+            (folder / "InfoPlist.strings").write_text(text, encoding="utf-8")
+
+        yaml_path = temp_dir / "translations.yaml"
+        I18nSync(resources_path=resources, yaml_path=yaml_path).extract()
+        I18nSync(resources_path=resources, yaml_path=yaml_path).apply()
+
+        for lang, text in files.items():
+            written = resources / f"{lang}.lproj" / "InfoPlist.strings"
+            assert written.read_text(encoding="utf-8") == text
+
     def test_extract_stays_green_when_nothing_is_empty(self, temp_dir, capsys):
         resources = temp_dir / "Resources"
         en = resources / "en.lproj"
@@ -1770,7 +1790,7 @@ class TestEmptyTranslationIsMissing:
 
         out = capsys.readouterr().out
         assert "Warning: Missing 'Localizable.bye' for language 'hr'" in out
-        assert "1 missing translation" in out
+        assert "1 missing .strings translation" in out
 
     def test_apply_summarises_nothing_when_complete(self, temp_dir, capsys):
         yaml_path = temp_dir / "translations.yaml"
