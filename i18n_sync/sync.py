@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from .android_import import android_language, plural_forms, read_android_resources
 from .catalog import (
     QUANTITIES,
     Catalog,
@@ -15,7 +16,7 @@ from .catalog import (
     plural_variables,
     widen_integer_specifiers,
 )
-from .models import TranslationsData
+from .models import TranslationKey, TranslationsData
 
 CATALOG_SECTION = "Localizable"
 # A .strings header is the comments it opens with, however its keys are laid out.
@@ -343,6 +344,98 @@ class I18nSync:
             self.plurals.pop(key, None)
             for found in sections:
                 found.pop(key, None)
+        self._save_yaml()
+
+    def rename_key(self, old: str, new: str) -> None:
+        """Give a string or a plural another key, such as an ios_ one."""
+        self._load_existing_yaml()
+        tables = [self.plurals] + [
+            section.keys for section in self.translations.sections.values()
+        ]
+        holding = [table for table in tables if old in table]
+        if not holding:
+            raise ValueError(f"No such key: {old}")
+        if any(new in table for table in tables):
+            raise ValueError(f"{new} is already a key")
+        for table in holding:
+            renamed = {
+                (new if key == old else key): value for key, value in table.items()
+            }
+            table.clear()
+            table.update(renamed)
+        self._save_yaml()
+
+    def import_android(
+        self, res_path: str, keys: list[str], default_lang: str = "en"
+    ) -> None:
+        """Take the strings and plurals of keys from Android resources into the YAML.
+
+        Each key gets the text of every language the YAML has, from that
+        language's values folder, and becomes a string or a plural as it is
+        on Android. A language whose folder lacks the key loses the text it had.
+        """
+        self._load_existing_yaml()
+        res_path = Path(res_path)
+        elsewhere = [
+            f"{key} in {name}"
+            for name, section in self.translations.sections.items()
+            if name != CATALOG_SECTION
+            for key in keys
+            if key in section.keys
+        ]
+        if elsewhere:
+            raise ValueError(
+                f"{', '.join(elsewhere)}: import-android writes {CATALOG_SECTION}"
+            )
+        languages = self._yaml_languages() | {default_lang}
+        folders = {
+            lang: IOS_TO_ANDROID_LANG.get(lang, lang)
+            for lang in languages
+            if lang != default_lang
+        }
+        resources = {}
+        for strings_file in sorted(res_path.glob("values*/strings.xml")):
+            folder = strings_file.parent.name
+            if folder == "values":
+                lang = default_lang
+            else:
+                lang = android_language(folder, folders)
+                if lang == default_lang:
+                    continue
+            if lang in languages:
+                resources[lang] = read_android_resources(strings_file, keys)
+        source = resources.get(default_lang, {})
+        missing = [key for key in keys if key not in source]
+        if missing:
+            raise ValueError(
+                f"No such key in {res_path / 'values' / 'strings.xml'}: "
+                f"{', '.join(missing)}"
+            )
+        imported = {}
+        for key in keys:
+            found = {
+                lang: strings[key]
+                for lang, strings in resources.items()
+                if key in strings
+            }
+            plural = isinstance(source[key], dict)
+            mixed = sorted(
+                lang for lang, text in found.items() if isinstance(text, dict) != plural
+            )
+            if mixed:
+                kind = "<plurals>" if plural else "<string>"
+                raise ValueError(
+                    f"{key} is a {kind} in the default folder but not in {', '.join(mixed)}"
+                )
+            imported[key] = plural_forms(key, found, default_lang) if plural else found
+        section = self.translations.add_section(CATALOG_SECTION)
+        for key, value in imported.items():
+            if isinstance(source[key], dict):
+                section.keys.pop(key, None)
+                self.plurals[key] = value
+            else:
+                self.plurals.pop(key, None)
+                section.keys[key] = TranslationKey(translations=value)
         self._save_yaml()
 
     def _load_existing_yaml(self) -> None:

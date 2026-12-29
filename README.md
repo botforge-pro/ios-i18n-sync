@@ -130,15 +130,26 @@ Default paths:
 
 ### Removing or renaming a language or a key
 
-Translations are edited in the YAML by hand. Removing a language, renaming one or deleting a key touches every entry, so these have commands of their own, run between `extract` and `apply`:
+Translations are edited in the YAML by hand. Removing a language, renaming one, deleting or renaming a key touches every entry, so these have commands of their own, run between `extract` and `apply`:
 
 ```bash
 i18n-sync remove-language tr ar        # from every key and plural
 i18n-sync rename-language es-MX es     # keeps the strings and plurals
 i18n-sync remove-key old_title         # from every section and the plurals
+i18n-sync rename-key sign_in ios_sign_in   # a string or a plural, every language
 ```
 
-Each refuses rather than guesses: the source language cannot be removed or renamed, a language or key that is not there is named, and a rename onto a language that already has translations stops.
+Each refuses rather than guesses: the source language cannot be removed or renamed, a language or key that is not there is named, and a rename onto a language or key that is already there stops.
+
+### Taking text back from Android
+
+Text that was written into Android resources by hand, rather than through the YAML, comes back into the source with `import-android`:
+
+```bash
+i18n-sync import-android --res ../app-android/app/src/main/res authErrorNoGoogleAccount cacheSummary
+```
+
+Each key takes the text of every language the YAML has from that language's `values-<locale>` folder (`values` for the default language, set with `--default-lang`, and `values-in` for `id`), the way Android shows it: `\'`, `\"`, `\@`, `\?` and `\uXXXX` undone, whitespace of an unquoted string collapsed, and `%s`/`%d` written as `%@`/`%lld`. A language whose folder lacks the key loses the text it had for it, so the key ends up as Android has it. A key that is a `<plurals>` on Android becomes a plural in the YAML, and a `<string>` a string, whichever it was before. A plural with one number keeps its items as forms. Where the items hold several numbers, the forms keep only the words around the counted one and `_format_key` holds the rest; Android does not say which number picks the form, so the one where the items of a language first differ is taken. `apply-android` then writes back the same text. The command refuses, and leaves the YAML as it was, when a key is missing from the default folder, holds markup such as `<b>`, is a `<plurals>` in one folder and a `<string>` in another, keeps spaces only quotes preserve, holds `\n`, `\t` or `\\` (iOS would show them as written), or sits in a section other than `Localizable`.
 
 `apply` then writes only the languages the YAML has. A language it no longer has loses the `.strings` and `.stringsdict` files this tool writes, and its `.lproj` goes when nothing else is left in it; a storyboard or other file of yours stays. With a String Catalog, `apply` drops it from the catalog, along with the localizations the YAML cannot express, such as a variation by device. `apply` names each language it removed: take it out of the localizations of the Xcode project as well. `apply-android` likewise removes `strings.xml` from a `values-<locale>` folder whose language the YAML no longer has; folders such as `values-night`, `values-car` or `values-v21` are not locales and are left alone. A YAML without a language removes nothing.
 

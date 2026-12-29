@@ -188,6 +188,41 @@ def remove_key(yaml_path: str, keys: tuple[str, ...]) -> None:
     edit_yaml(lambda: I18nSync(yaml_path=yaml_path).remove_keys(list(keys)))
 
 
+@cli.command("rename-key")
+@YAML_OPTION
+@click.argument("old")
+@click.argument("new")
+def rename_key(yaml_path: str, old: str, new: str) -> None:
+    """Give a string or a plural another key, such as an ios_ or android_ one."""
+    edit_yaml(lambda: I18nSync(yaml_path=yaml_path).rename_key(old, new))
+
+
+@cli.command("import-android")
+@YAML_OPTION
+@click.option(
+    "--res",
+    "-r",
+    default="app/src/main/res",
+    help="Android res directory to read (default: app/src/main/res)",
+)
+@click.option(
+    "--default-lang",
+    "-d",
+    default="en",
+    help="Language of the values/ folder (default: en)",
+)
+@click.argument("keys", nargs=-1, required=True)
+def import_android(
+    yaml_path: str, res: str, default_lang: str, keys: tuple[str, ...]
+) -> None:
+    """Take strings and plurals of keys from Android resources into the YAML."""
+    edit_yaml(
+        lambda: I18nSync(yaml_path=yaml_path).import_android(
+            res, list(keys), default_lang
+        )
+    )
+
+
 def main():
     """Main entry point."""
     cli()
