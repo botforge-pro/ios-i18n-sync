@@ -892,6 +892,10 @@ class TestApplyAndroid:
             ("%lld items", "%d items"),
             ("%ld of %lld", "%1$d of %2$d"),
             ("%1$lld of %2$@", "%1$d of %2$s"),
+            # Count padded arguments too, preserving flags, width and precision
+            ("%02lld:%02lld %@", "%1$02d:%2$02d %3$s"),
+            ("%08.2f%% of %04ld", "%1$08.2f%% of %2$04d"),
+            ("%%02d %05lld", "%%02d %05d"),
             # An escaped percent is neither an argument nor counted as one
             ("%lld files, %%d literal", "%d files, %%d literal"),
             ("%%lld", "%%lld"),
