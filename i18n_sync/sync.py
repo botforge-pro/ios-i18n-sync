@@ -7,7 +7,12 @@ from pathlib import Path
 
 import yaml
 
-from .android_import import android_language, plural_forms, read_android_resources
+from .android_import import (
+    ANDROID_FORMAT_PREFIX,
+    android_language,
+    plural_forms,
+    read_android_resources,
+)
 from .catalog import (
     QUANTITIES,
     Catalog,
@@ -945,7 +950,7 @@ class I18nSync:
         # An escaped "%%" is matched first and kept, so "%%d" stays a percent sign
         # and a letter rather than becoming an argument.
         pattern = re.compile(
-            r"%%|%(\d+\$)?(\.\d+)?(@|l{0,2}[diu]|[fxXoOeEgGsScCpPaAbBhHnN])"
+            ANDROID_FORMAT_PREFIX + r"(@|l{0,2}[diu]|[fxXoOeEgGsScCpPaAbBhHnN])"
         )
         unnumbered = sum(
             1 for m in pattern.finditer(value) if m.group(0) != "%%" and not m.group(1)
@@ -956,14 +961,14 @@ class I18nSync:
             nonlocal position
             if match.group(0) == "%%":
                 return "%%"
-            precision = match.group(2) or ""
+            modifiers = match.group(2)
             type_spec = self._ios_to_android_type(match.group(3))
             if match.group(1):
-                return f"%{match.group(1)}{precision}{type_spec}"
+                return f"%{match.group(1)}{modifiers}{type_spec}"
             if unnumbered == 1:
-                return f"%{precision}{type_spec}"
+                return f"%{modifiers}{type_spec}"
             position += 1
-            return f"%{position}${precision}{type_spec}"
+            return f"%{position}${modifiers}{type_spec}"
 
         return pattern.sub(convert, value)
 

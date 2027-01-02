@@ -6,9 +6,9 @@ from pathlib import Path
 
 from .catalog import FORMAT_SPECIFIER, INTEGER_SPECIFIER, fill_plural_variable
 
-ANDROID_SPECIFIER = re.compile(
-    r"%%|%(\d+\$)?([-+0#,(]*\d*(?:\.\d+)?)([bBhHsScCdoxXeEfgGaA])"
-)
+# Import and export must agree on the position, flags, width and precision.
+ANDROID_FORMAT_PREFIX = r"%%|%(\d+\$)?([-+0#,(]*\d*(?:\.\d+)?)"
+ANDROID_SPECIFIER = re.compile(ANDROID_FORMAT_PREFIX + r"([bBhHsScCdoxXeEfgGaA])")
 LAYOUT_ESCAPE = re.compile(r"\\[nt\\]")
 ANDROID_ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|['\"@?])")
 COUNT_NAME = "count"

@@ -185,6 +185,24 @@ def test_apply_android_writes_back_what_was_taken(yaml_path, res, temp_dir):
         )
 
 
+def test_android_round_trip_keeps_format_widths(yaml_path, temp_dir):
+    res = temp_dir / "res"
+    write_resources(
+        res,
+        "values",
+        '<string name="time">%1$02d:%2$02d</string>'
+        '<string name="score">%1$-8s %2$+05d</string>',
+    )
+    keys = ["time", "score"]
+    I18nSync(yaml_path=yaml_path).import_android(res, keys)
+    written = temp_dir / "written"
+    I18nSync(yaml_path=yaml_path).apply_android(res_path=written)
+
+    assert elements(written / "values/strings.xml", keys) == elements(
+        res / "values/strings.xml", keys
+    )
+
+
 def test_the_catalog_gets_the_plural_as_a_substitution(yaml_path, res, temp_dir):
     I18nSync(yaml_path=yaml_path).import_android(res, ["progress"])
     resources = temp_dir / "Resources"
